@@ -14,6 +14,8 @@ final class LargeAppsViewModel: ObservableObject {
 
     private let scanner: any Scanner<CleanableItem>
     private let trashService: any TrashServicing
+    @Published private(set) var isCleaning = false
+    private var scanGeneration = UUID()
     private var scanTask: Task<Void, Never>?
     private let fileManager = FileManager.default
 
@@ -53,20 +55,26 @@ final class LargeAppsViewModel: ObservableObject {
         }
 
         if blockedSelectedItems.count == 1 {
-            return "This app is in a protected location and requires admin privileges. V1 can scan it, but cannot move it to Trash."
+            return "This item cannot be moved with current permissions. Review it in Finder or adjust access before trying again."
         }
 
-        return "Some selected apps are in protected locations and require admin privileges. V1 can scan them, but cannot move them to Trash."
+        return "Some selected items cannot be moved with current permissions. Deselect them to clean the remaining items."
     }
 
     func startScan() {
+        guard !isCleaning else { return }
+        scanGeneration = UUID()
+        let generation = scanGeneration
+        isScanning = true
         scanTask?.cancel()
         scanTask = Task { [weak self] in
-            await self?.scan()
+            await self?.scan(generation: generation)
         }
     }
 
     func cancelScan() {
+        guard scanTask != nil else { return }
+        scanGeneration = UUID()
         scanTask?.cancel()
         scanTask = nil
         isScanning = false
@@ -74,6 +82,7 @@ final class LargeAppsViewModel: ObservableObject {
     }
 
     func toggleSelection(for id: UUID) {
+        guard !isCleaning else { return }
         if selectedItemIDs.contains(id) {
             selectedItemIDs.remove(id)
         } else {
@@ -82,30 +91,34 @@ final class LargeAppsViewModel: ObservableObject {
     }
 
     func cleanSelected() async throws {
-        lastCleanupError = nil
-
+        guard !isCleaning, !isScanning, !selectedItems.isEmpty else { return }
         guard blockedSelectedItems.isEmpty else {
             lastCleanupError = permissionExplanation
             return
         }
-
-        for item in selectedItems {
+        isCleaning = true
+        defer { isCleaning = false }
+        lastCleanupError = nil
+        let snapshot = selectedItems
+        var failures: [String] = []
+        var moved = 0
+        for item in snapshot {
             do {
                 try await trashService.trashItem(at: URL(fileURLWithPath: item.path))
+                items.removeAll { $0.id == item.id }
+                selectedItemIDs.remove(item.id)
+                moved += 1
             } catch {
-                lastCleanupError = error.localizedDescription
-                throw error
+                failures.append("\(item.path): \(error.localizedDescription)")
             }
         }
-
-        let ids = Set(selectedItems.map(\.id))
-        items.removeAll { ids.contains($0.id) }
-        selectedItemIDs.removeAll()
-        isShowingConfirmation = false
-        statusMessage = "Moved selected apps to Trash."
+        statusMessage = "Moved \(moved) of \(snapshot.count) items to Trash. Space is reclaimed when Trash is emptied."
+        lastCleanupError = failures.isEmpty ? nil : failures.joined(separator: "\n")
+        isShowingConfirmation = !failures.isEmpty
     }
 
-    private func scan() async {
+    private func scan(generation: UUID) async {
+        guard generation == scanGeneration, !Task.isCancelled else { return }
         items = []
         selectedItemIDs = []
         skippedLocations = []
@@ -116,6 +129,7 @@ final class LargeAppsViewModel: ObservableObject {
         isScanning = true
 
         for await event in scanner.scan() {
+            guard generation == scanGeneration, !Task.isCancelled else { return }
             switch event {
             case .started:
                 progress = ScanProgress(phase: "Preparing scan", scannedLocations: 0, itemsFound: 0, skippedLocations: 0)
@@ -144,6 +158,7 @@ final class LargeAppsViewModel: ObservableObject {
             }
         }
 
+        guard generation == scanGeneration else { return }
         scanTask = nil
         isScanning = false
     }
@@ -151,12 +166,6 @@ final class LargeAppsViewModel: ObservableObject {
     func canTrashApp(_ item: CleanableItem) -> Bool {
         let url = URL(fileURLWithPath: item.path)
         let standardizedPath = url.standardizedFileURL.path
-
-        // Apps inside /Applications are typically admin-managed even if simple
-        // deletability checks appear permissive for the current session.
-        if standardizedPath.hasPrefix("/Applications/") {
-            return false
-        }
 
         return fileManager.isDeletableFile(atPath: standardizedPath)
     }

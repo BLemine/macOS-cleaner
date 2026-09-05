@@ -18,7 +18,10 @@ final class JunkFilesViewModelTests: XCTestCase {
         ])
         let viewModel = JunkFilesViewModel(scanner: scanner, trashService: RecordingTrashService())
 
-        await viewModel.scan()
+        viewModel.startScan()
+        for _ in 0..<100 where viewModel.summary == nil {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
         viewModel.toggleSelection(for: item.id)
 
         XCTAssertEqual(viewModel.totalSelectedBytes, 512)

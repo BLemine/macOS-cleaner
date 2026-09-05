@@ -1,140 +1,40 @@
 # MacCleaner
 
-MacCleaner is a macOS cleaner app built in Swift with SwiftUI.
+A macOS 14+ SwiftUI cleaner with asynchronous scanning and confirmed, Trash-only cleanup.
 
-The current version focuses on a modern desktop UI, an MVVM-based architecture, and async scanning infrastructure for cleanup categories such as junk files, large apps, unused apps, and large caches.
+## Categories
 
-## Current Status
+- **Junk Files:** individual files in common cache, log, and crash-report locations.
+- **Large Apps:** application bundles in `/Applications` and `~/Applications`, sorted by size. Removal uses current filesystem permissions rather than blocking all of `/Applications`.
+- **Unused Apps:** application bundles whose Spotlight last-used date is more than 90 days ago. Apps without a last-used date are reported as skipped, never assumed unused. Spotlight metadata can be incomplete or stale; review results before cleanup.
+- **Large Caches:** `~/Library/Caches` grouped by top-level folder or file, sorted by size. Folder names are shown as stored on disk; bundle identifiers are not resolved to app display names. Quit the owning app before clearing its cache.
 
-This repository is an early v1.
+All categories support name/path search, Select Visible, Deselect All, progress, cancellation, and expandable skipped-location details.
 
-Implemented today:
-- SwiftUI macOS app target for `macOS 14+`
-- MVVM architecture
-- Shared async `Scanner` protocol using `AsyncStream`
-- Junk Files category UI and scanning flow
-- Large Apps category UI and scanning flow
-- Safe cleanup flow that moves items to Trash using `FileManager.trashItem()`
-- Confirmation sheet before cleanup
-- Sidebar navigation for all planned categories
+## Cleanup and permissions
 
-Not fully implemented yet:
-- Unused Apps scanning
-- Large Caches scanning
-- Privileged helper for admin-backed removal of protected apps
-- Polished permission UX for Full Disk Access / elevated access
+Scanning never modifies files. Cleanup requires confirmation showing paths and sizes, and uses `FileManager.trashItem`, never permanent deletion. Cleaning disables repeat submissions and rescanning. Successfully moved items disappear immediately; failed items stay selected with per-path errors for retry. The completion message reports how many items moved. Moving items to Trash does not immediately reclaim their disk space.
 
-## Safety Rules
+Read-denied locations include guidance for System Settings → Privacy & Security → Full Disk Access. Restart the app after changing access. Full Disk Access does not grant administrator privileges. Protected items remain unavailable for cleanup: this version does not contain a privileged helper.
 
-The app is designed around conservative cleanup behavior:
+## Running
 
-- It never deletes immediately.
-- Cleanup actions require explicit user confirmation.
-- Cleanup uses Trash only, never direct removal.
-- Scanning is dry-run only and does not modify files.
-- The confirmation flow shows full paths and sizes before cleanup.
+Open `mac-cleaner.xcodeproj`, select the MacCleaner scheme and My Mac, and Run. The Xcode project produces the recommended `.app` bundle. `Package.swift` also supports local builds and tests:
 
-## Implemented Categories
-
-### Junk Files
-
-The Junk Files category scans common junk locations such as:
-
-- `~/Library/Caches`
-- `/Library/Caches`
-- `~/Library/Logs`
-- user crash-report locations under `~/Library`
-- system crash-report locations when accessible
-
-The scanner is asynchronous and streams results incrementally to keep the UI responsive.
-
-### Large Apps
-
-The Large Apps category scans `/Applications`, calculates app bundle sizes, and sorts results from largest to smallest.
-
-The current v1 behavior:
-
-- scans apps asynchronously
-- shows bundle path and bundle size
-- supports selection and confirmation before cleanup
-- flags protected apps as `Requires Admin`
-- disables Trash for selections that require elevated privileges
-
-## Planned Categories
-
-### Unused Apps
-
-Will identify apps not opened in the last 90+ days using Spotlight metadata.
-
-### Large Caches
-
-Will break down `~/Library/Caches` by app/cache owner and sort by size.
-
-## Architecture
-
-The project uses:
-
-- `SwiftUI` for the app UI
-- `MVVM` for presentation and state management
-- One view model per category
-- A shared `Scanner` protocol for category scanners
-- `async/await` and `AsyncStream` for non-blocking scans
-
-Current source layout:
-
-```text
-Sources/MacCleaner/
-  App/
-  Models/
-  Protocols/
-  Scanners/
-  Services/
-  ViewModels/
-  Views/
+```sh
+swift test
 ```
 
-## Running The App
+## Architecture and tests
 
-### In Xcode
+SwiftUI with MVVM, a shared `Scanner` protocol and incremental `AsyncStream` events. Scanner workers cancel when their consuming streams terminate, and recursive sizing checks cancellation. Scan generations prevent a stopped scan from overwriting a newer scan's state.
 
-1. Open `mac-cleaner.xcodeproj`
-2. Select the `MacCleaner` scheme
-3. Choose `My Mac`
-4. Press `Run`
+Tests cover scanner results, permissions, cache grouping, unused-date filtering, background cancellation, selection, partial cleanup failure and duplicate cleanup requests. Cleanup tests use fake Trash services and do not trash personal files.
 
-### From The Command Line
+## Remaining limitations
 
-The repository also keeps a `Package.swift` for local SwiftPM builds and tests, but the recommended way to run the app is through the Xcode project because it launches a proper macOS `.app` bundle.
-
-## Testing
-
-This repo includes unit tests for:
-
-- scan event models
-- junk file scanner behavior
-- junk file view model behavior
-- large apps scanner behavior
-- large apps view model behavior
-- basic app shell expectations
-
-## Known Limitations
-
-- Junk Files and Large Apps are implemented in v1.
-- Large cache trees can still take time to enumerate on real machines.
-- Protected folders may be skipped depending on macOS permissions.
-- Protected apps in `/Applications` may require admin privileges and are not removable in v1.
-- The remaining sidebar categories are placeholders until their scanners and view models are implemented.
-
-## Roadmap
-
-Short-term next steps:
-
-1. Finish stabilizing the Junk Files scan and cancel flow.
-2. Implement Large Caches as grouped cache ownership rather than every file row.
-3. Implement Unused Apps using Spotlight metadata.
-4. Add proper privileged removal support for protected apps.
-5. Improve scan summaries and cleanup reporting.
-
-## License
-
-No license has been added yet.
+- No privileged helper, release signing/notarization, or automatic updates.
+- Cache grouping uses folder names, with no ownership database.
+- No persisted cleanup history, in-app restore, or configurable age/size filters.
+- Sizes are logical file sizes, not guaranteed reclaimable physical disk space.
+- No license has been selected.

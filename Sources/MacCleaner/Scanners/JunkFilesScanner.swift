@@ -19,7 +19,7 @@ struct JunkFilesScanner: Scanner {
 
     func scan() -> AsyncStream<ScanEvent<CleanableItem>> {
         AsyncStream { continuation in
-            Task(priority: .userInitiated) {
+            let worker = Task.detached(priority: .userInitiated) {
                 continuation.yield(.started)
 
                 var itemsFound = 0
@@ -136,6 +136,7 @@ struct JunkFilesScanner: Scanner {
                 )))
                 continuation.finish()
             }
+            continuation.onTermination = { @Sendable _ in worker.cancel() }
         }
     }
 

@@ -16,7 +16,7 @@ struct PermissionCoordinator: PermissionCoordinating {
         }
 
         guard FileManager.default.isReadableFile(atPath: url.path) else {
-            return .denied("Permission denied. Root access was not granted.")
+            return .denied("Read access denied. Review Full Disk Access in System Settings; some locations also require administrator access.")
         }
 
         return .allowed

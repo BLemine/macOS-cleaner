@@ -4,22 +4,31 @@ struct LargeAppsScanner: Scanner {
     typealias Item = CleanableItem
 
     let scanRoots: [URL]
+    let category: CleanerCategory
+    let unusedBefore: Date
+    let lastUsedDate: @Sendable (URL) -> Date?
     private let directorySizer: DirectorySizing
     private let permissionCoordinator: PermissionCoordinating
 
     init(
-        scanRoots: [URL] = [URL(fileURLWithPath: "/Applications")],
+        scanRoots: [URL] = [URL(fileURLWithPath: "/Applications"), FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications")],
+        category: CleanerCategory = .largeApps,
+        unusedBefore: Date = Date().addingTimeInterval(-90 * 24 * 60 * 60),
+        lastUsedDate: @escaping @Sendable (URL) -> Date? = { NSMetadataItem(url: $0)?.value(forAttribute: "kMDItemLastUsedDate") as? Date },
         directorySizer: DirectorySizing? = nil,
         permissionCoordinator: PermissionCoordinating? = nil
     ) {
         self.scanRoots = scanRoots
+        self.category = category
+        self.unusedBefore = unusedBefore
+        self.lastUsedDate = lastUsedDate
         self.directorySizer = directorySizer ?? DirectorySizer()
         self.permissionCoordinator = permissionCoordinator ?? PermissionCoordinator()
     }
 
     func scan() -> AsyncStream<ScanEvent<CleanableItem>> {
         AsyncStream { continuation in
-            Task(priority: .userInitiated) {
+            let worker = Task.detached(priority: .userInitiated) {
                 continuation.yield(.started)
 
                 var itemsFound = 0
@@ -82,14 +91,23 @@ struct LargeAppsScanner: Scanner {
                                 continue
                             }
 
-                            guard values.isDirectory == true else {
+                            guard values.isDirectory == true || category == .largeCaches else {
                                 continue
                             }
 
-                            guard values.isApplication == true || url.pathExtension == "app" else {
+                            guard category == .largeCaches || values.isApplication == true || url.pathExtension == "app" else {
                                 continue
                             }
 
+                            enumerator.skipDescendants()
+                            if category == .unusedApps {
+                                guard let lastUsed = lastUsedDate(url) else {
+                                    skippedLocations += 1
+                                    continuation.yield(.skipped(SkippedLocation(path: url.path, reason: "Last-used date unavailable; app was not classified as unused.")))
+                                    continue
+                                }
+                                guard lastUsed < unusedBefore else { continue }
+                            }
                             let standardizedURL = url.standardizedFileURL
                             let size = try directorySizer.sizeOfItem(at: standardizedURL)
 
@@ -97,15 +115,15 @@ struct LargeAppsScanner: Scanner {
                             totalBytes += size
 
                             continuation.yield(.itemFound(CleanableItem(
-                                name: standardizedURL.deletingPathExtension().lastPathComponent,
+                                name: category == .largeCaches ? standardizedURL.lastPathComponent : standardizedURL.deletingPathExtension().lastPathComponent,
                                 path: standardizedURL.path,
                                 sizeInBytes: size,
-                                category: .largeApps,
+                                category: category,
                                 sourceRoot: root.path
                             )))
 
                             continuation.yield(.progress(ScanProgress(
-                                phase: "Scanning Applications (\(itemsFound) found)",
+                                phase: "Scanning items (\(itemsFound) found)",
                                 scannedLocations: scannedLocations,
                                 itemsFound: itemsFound,
                                 skippedLocations: skippedLocations
@@ -113,6 +131,8 @@ struct LargeAppsScanner: Scanner {
 
                             enumerator.skipDescendants()
                         } catch {
+                            skippedLocations += 1
+                            continuation.yield(.skipped(SkippedLocation(path: url.path, reason: error.localizedDescription)))
                             continue
                         }
                     }
@@ -127,6 +147,7 @@ struct LargeAppsScanner: Scanner {
                 )))
                 continuation.finish()
             }
+            continuation.onTermination = { @Sendable _ in worker.cancel() }
         }
     }
 }

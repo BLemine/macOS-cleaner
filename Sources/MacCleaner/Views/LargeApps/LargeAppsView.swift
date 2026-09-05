@@ -3,9 +3,40 @@ import SwiftUI
 struct LargeAppsView: View {
     @ObservedObject var viewModel: LargeAppsViewModel
 
+    var title = "Large Apps"
+    var detail = "Applications in /Applications and ~/Applications, ordered by bundle size."
+    @State private var searchText = ""
+    private var visibleItems: [CleanableItem] {
+        viewModel.items.filter { searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(searchText) || $0.path.localizedCaseInsensitiveContains(searchText) }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             header
+            HStack {
+                TextField("Search name or path", text: $searchText)
+                Button("Select Visible") {
+                    for item in visibleItems where !viewModel.selectedItemIDs.contains(item.id) { viewModel.toggleSelection(for: item.id) }
+                }
+                Button("Deselect All") {
+                    for id in viewModel.selectedItemIDs { viewModel.toggleSelection(for: id) }
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 12)
+            .disabled(viewModel.isCleaning)
+            if !viewModel.skippedLocations.isEmpty {
+                DisclosureGroup("Skipped locations (\(viewModel.skippedLocations.count))") {
+                    ScrollView {
+                        VStack(alignment: .leading) {
+                            ForEach(viewModel.skippedLocations) { location in
+                                Text("\(location.path): \(location.reason)").font(.caption).textSelection(.enabled)
+                            }
+                            Text("For access errors, enable MacCleaner in System Settings → Privacy & Security → Full Disk Access, then restart and scan again. Admin access is separate.").font(.caption)
+                        }
+                    }.frame(maxHeight: 120)
+                }.padding(.horizontal, 24)
+            }
             Divider()
             content
         }
@@ -26,11 +57,12 @@ struct LargeAppsView: View {
                     }
                 }
                 .keyboardShortcut("r", modifiers: [.command])
+                .disabled(viewModel.isCleaning)
 
                 Button("Clean Selected") {
                     viewModel.isShowingConfirmation = true
                 }
-                .disabled(viewModel.selectedItems.isEmpty)
+                .disabled(viewModel.selectedItems.isEmpty || viewModel.isScanning || viewModel.isCleaning)
             }
         }
         .sheet(isPresented: $viewModel.isShowingConfirmation) {
@@ -41,14 +73,14 @@ struct LargeAppsView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Large Apps")
+            Text(title)
                 .font(.system(size: 28, weight: .semibold, design: .rounded))
 
-            Text("Review installed applications in /Applications, ordered by bundle size.")
+            Text(detail)
                 .foregroundStyle(.secondary)
 
             HStack(spacing: 16) {
-                summaryChip(title: "Apps", value: "\(viewModel.items.count)")
+                summaryChip(title: "Items", value: "\(viewModel.items.count)")
                 summaryChip(title: "Selected", value: SizeFormatter.string(for: viewModel.totalSelectedBytes))
                 summaryChip(title: "Skipped", value: "\(viewModel.skippedLocations.count)")
             }
@@ -72,12 +104,12 @@ struct LargeAppsView: View {
         Group {
             if viewModel.items.isEmpty && !viewModel.isScanning {
                 ContentUnavailableView(
-                    "No Large Apps Yet",
+                    "No Results Yet",
                     systemImage: "shippingbox",
-                    description: Text("Run a scan to analyze applications inside /Applications.")
+                    description: Text("Run a scan to find items in this category.")
                 )
             } else {
-                List(viewModel.items) { item in
+                List(visibleItems) { item in
                     HStack(alignment: .top, spacing: 12) {
                         Toggle(
                             "",
@@ -95,7 +127,7 @@ struct LargeAppsView: View {
                                     .font(.headline)
 
                                 if !viewModel.canTrashApp(item) {
-                                    Text("Requires Admin")
+                                    Text("Access Required")
                                         .font(.caption.weight(.semibold))
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 3)
@@ -137,10 +169,10 @@ struct LargeAppsView: View {
 
     private var confirmationSheet: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Move Selected Apps To Trash")
+            Text("Move Selected Items To Trash")
                 .font(.title2.weight(.semibold))
 
-            Text("Review the full app paths and bundle sizes before moving anything to Trash.")
+            Text("Review the full paths and sizes before moving anything to Trash.")
                 .foregroundStyle(.secondary)
 
             List(viewModel.selectedItems) { item in
@@ -180,6 +212,7 @@ struct LargeAppsView: View {
                 Button("Cancel", role: .cancel) {
                     viewModel.isShowingConfirmation = false
                 }
+                .disabled(viewModel.isCleaning)
 
                 Button("Move to Trash") {
                     Task {
@@ -192,8 +225,10 @@ struct LargeAppsView: View {
                 }
                 .disabled(!viewModel.canCleanSelected)
                 .keyboardShortcut(.defaultAction)
+                .disabled(viewModel.isCleaning || viewModel.isScanning)
             }
         }
         .padding(24)
+        .interactiveDismissDisabled(viewModel.isCleaning)
     }
 }

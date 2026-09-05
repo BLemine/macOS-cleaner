@@ -3,9 +3,38 @@ import SwiftUI
 struct JunkFilesView: View {
     @ObservedObject var viewModel: JunkFilesViewModel
 
+    @State private var searchText = ""
+    private var visibleItems: [CleanableItem] {
+        viewModel.items.filter { searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(searchText) || $0.path.localizedCaseInsensitiveContains(searchText) }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             header
+            HStack {
+                TextField("Search name or path", text: $searchText)
+                Button("Select Visible") {
+                    for item in visibleItems where !viewModel.selectedItemIDs.contains(item.id) { viewModel.toggleSelection(for: item.id) }
+                }
+                Button("Deselect All") {
+                    for id in viewModel.selectedItemIDs { viewModel.toggleSelection(for: id) }
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 12)
+            .disabled(viewModel.isCleaning)
+            if !viewModel.skippedLocations.isEmpty {
+                DisclosureGroup("Skipped locations (\(viewModel.skippedLocations.count))") {
+                    ScrollView {
+                        VStack(alignment: .leading) {
+                            ForEach(viewModel.skippedLocations) { location in
+                                Text("\(location.path): \(location.reason)").font(.caption).textSelection(.enabled)
+                            }
+                            Text("For access errors, enable MacCleaner in System Settings → Privacy & Security → Full Disk Access, then restart and scan again. Admin access is separate.").font(.caption)
+                        }
+                    }.frame(maxHeight: 120)
+                }.padding(.horizontal, 24)
+            }
             Divider()
             content
         }
@@ -26,11 +55,12 @@ struct JunkFilesView: View {
                     }
                 }
                 .keyboardShortcut("r", modifiers: [.command])
+                .disabled(viewModel.isCleaning)
 
                 Button("Clean Selected") {
                     viewModel.isShowingConfirmation = true
                 }
-                .disabled(viewModel.selectedItems.isEmpty)
+                .disabled(viewModel.selectedItems.isEmpty || viewModel.isScanning || viewModel.isCleaning)
             }
         }
         .sheet(isPresented: $viewModel.isShowingConfirmation) {
@@ -77,7 +107,7 @@ struct JunkFilesView: View {
                     description: Text("Run a scan to list cache files, logs, and crash reports that are safe to review.")
                 )
             } else {
-                List(viewModel.items) { item in
+                List(visibleItems) { item in
                     HStack(alignment: .top, spacing: 12) {
                         Toggle(
                             "",
@@ -163,6 +193,7 @@ struct JunkFilesView: View {
                 Button("Cancel", role: .cancel) {
                     viewModel.isShowingConfirmation = false
                 }
+                .disabled(viewModel.isCleaning)
 
                 Button("Move to Trash") {
                     Task {
@@ -174,8 +205,10 @@ struct JunkFilesView: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
+                .disabled(viewModel.isCleaning || viewModel.isScanning)
             }
         }
         .padding(24)
+        .interactiveDismissDisabled(viewModel.isCleaning)
     }
 }
