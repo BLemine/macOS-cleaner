@@ -2,7 +2,10 @@ import Foundation
 
 @MainActor
 final class JunkFilesViewModel: ObservableObject {
-    @Published private(set) var items: [CleanableItem] = []
+    @Published private(set) var items: [CleanableItem] = [] {
+        didSet { itemsRevision &+= 1 }
+    }
+    private(set) var itemsRevision = 0
     @Published private(set) var selectedItemIDs: Set<UUID> = []
     @Published private(set) var skippedLocations: [SkippedLocation] = []
     @Published private(set) var progress: ScanProgress?
@@ -27,7 +30,8 @@ final class JunkFilesViewModel: ObservableObject {
     }
 
     var totalSelectedBytes: Int64 {
-        items
+        guard !selectedItemIDs.isEmpty else { return 0 }
+        return items
             .filter { selectedItemIDs.contains($0.id) }
             .reduce(0) { $0 + $1.sizeInBytes }
     }
@@ -71,6 +75,8 @@ final class JunkFilesViewModel: ObservableObject {
         statusMessage = nil
         isScanning = true
         var pendingItems: [CleanableItem] = []
+        let clock = ContinuousClock()
+        var lastUpdate = clock.now
 
         for await event in scanner.scan() {
             guard generation == scanGeneration, !Task.isCancelled else { return }
@@ -78,14 +84,15 @@ final class JunkFilesViewModel: ObservableObject {
             case .started:
                 progress = ScanProgress(phase: "Preparing scan", scannedLocations: 0, itemsFound: 0, skippedLocations: 0)
             case .progress(let value):
-                flushPendingItems(&pendingItems)
-                progress = value
+                if clock.now - lastUpdate >= .milliseconds(250) {
+                    flushPendingItems(&pendingItems)
+                    progress = value
+                    lastUpdate = clock.now
+                }
+                await Task.yield()
             case .itemFound(let item):
                 pendingItems.append(item)
 
-                if pendingItems.count >= 200 {
-                    flushPendingItems(&pendingItems)
-                }
             case .skipped(let location):
                 skippedLocations.append(location)
             case .finished(let value):
@@ -119,9 +126,25 @@ final class JunkFilesViewModel: ObservableObject {
             return
         }
 
-        items.append(contentsOf: pendingItems)
+        // Both runs are sorted; merging avoids sorting the entire growing scan again.
+        let incoming = pendingItems.sorted { $0.sizeInBytes > $1.sizeInBytes }
         pendingItems.removeAll(keepingCapacity: true)
-        items.sort { $0.sizeInBytes > $1.sizeInBytes }
+        var merged: [CleanableItem] = []
+        merged.reserveCapacity(items.count + incoming.count)
+        var oldIndex = 0
+        var newIndex = 0
+        while oldIndex < items.count && newIndex < incoming.count {
+            if items[oldIndex].sizeInBytes >= incoming[newIndex].sizeInBytes {
+                merged.append(items[oldIndex])
+                oldIndex += 1
+            } else {
+                merged.append(incoming[newIndex])
+                newIndex += 1
+            }
+        }
+        merged.append(contentsOf: items[oldIndex...])
+        merged.append(contentsOf: incoming[newIndex...])
+        items = merged
     }
 
     func toggleSelection(for id: UUID) {
@@ -131,6 +154,16 @@ final class JunkFilesViewModel: ObservableObject {
         } else {
             selectedItemIDs.insert(id)
         }
+    }
+
+    func selectItems(_ visibleItems: [CleanableItem]) {
+        guard !isCleaning else { return }
+        selectedItemIDs.formUnion(visibleItems.map(\.id))
+    }
+
+    func deselectAll() {
+        guard !isCleaning else { return }
+        selectedItemIDs.removeAll()
     }
 
     func loadPreviewItems(_ items: [CleanableItem]) {

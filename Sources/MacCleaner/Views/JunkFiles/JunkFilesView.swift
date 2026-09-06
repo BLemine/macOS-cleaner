@@ -5,7 +5,7 @@ struct JunkFilesView: View {
 
     @State private var searchText = ""
     private var visibleItems: [CleanableItem] {
-        viewModel.items.filter { searchText.isEmpty || $0.name.localizedCaseInsensitiveContains(searchText) || $0.path.localizedCaseInsensitiveContains(searchText) }
+        searchText.isEmpty ? viewModel.items : viewModel.items.filter { $0.name.localizedCaseInsensitiveContains(searchText) || $0.path.localizedCaseInsensitiveContains(searchText) }
     }
 
     var body: some View {
@@ -14,10 +14,10 @@ struct JunkFilesView: View {
             HStack {
                 TextField("Search name or path", text: $searchText)
                 Button("Select Visible") {
-                    for item in visibleItems where !viewModel.selectedItemIDs.contains(item.id) { viewModel.toggleSelection(for: item.id) }
+                    viewModel.selectItems(visibleItems)
                 }
                 Button("Deselect All") {
-                    for id in viewModel.selectedItemIDs { viewModel.toggleSelection(for: id) }
+                    viewModel.deselectAll()
                 }
             }
             .padding(.horizontal, 24)
@@ -60,7 +60,7 @@ struct JunkFilesView: View {
                 Button("Clean Selected") {
                     viewModel.isShowingConfirmation = true
                 }
-                .disabled(viewModel.selectedItems.isEmpty || viewModel.isScanning || viewModel.isCleaning)
+                .disabled(viewModel.selectedItemIDs.isEmpty || viewModel.isScanning || viewModel.isCleaning)
             }
         }
         .sheet(isPresented: $viewModel.isShowingConfirmation) {
@@ -107,36 +107,14 @@ struct JunkFilesView: View {
                     description: Text("Run a scan to list cache files, logs, and crash reports that are safe to review.")
                 )
             } else {
-                List(visibleItems) { item in
-                    HStack(alignment: .top, spacing: 12) {
-                        Toggle(
-                            "",
-                            isOn: Binding(
-                                get: { viewModel.selectedItemIDs.contains(item.id) },
-                                set: { _ in viewModel.toggleSelection(for: item.id) }
-                            )
-                        )
-                        .toggleStyle(.checkbox)
-                        .labelsHidden()
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(item.name)
-                                .font(.headline)
-                            Text(item.path)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .textSelection(.enabled)
-                        }
-
-                        Spacer(minLength: 12)
-
-                        Text(SizeFormatter.string(for: item.sizeInBytes))
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
+                JunkFilesTable(
+                    items: viewModel.items,
+                    revision: viewModel.itemsRevision,
+                    searchText: searchText,
+                    selectedIDs: viewModel.selectedItemIDs,
+                    isCleaning: viewModel.isCleaning,
+                    toggleSelection: viewModel.toggleSelection
+                )
             }
         }
     }

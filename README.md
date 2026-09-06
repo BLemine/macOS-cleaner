@@ -9,7 +9,7 @@ A macOS 14+ SwiftUI cleaner with asynchronous scanning and confirmed, Trash-only
 - **Unused Apps:** application bundles whose Spotlight last-used date is more than 90 days ago. Apps without a last-used date are reported as skipped, never assumed unused. Spotlight metadata can be incomplete or stale; review results before cleanup.
 - **Large Caches:** `~/Library/Caches` grouped by top-level folder or file, sorted by size. Folder names are shown as stored on disk; bundle identifiers are not resolved to app display names. Quit the owning app before clearing its cache.
 
-All categories support name/path search, Select Visible, Deselect All, progress, cancellation, and expandable skipped-location details.
+All categories support name/path search, Select Visible, Deselect All, progress, cancellation, and expandable skipped-location details. Junk Files uses a native table with reusable, fixed-height rows for large scans. Long paths are truncated in the list, available in a tooltip and as selectable text, and shown in full in cleanup confirmation.
 
 ## Cleanup and permissions
 
@@ -25,13 +25,17 @@ Use macOS 14 or later. SwiftPM builds and tests require a Swift 6.2 or later too
 swift test
 ```
 
+## App icon
+
+The supplied logo is preserved in `Resources/AppIconSource.png`. The transparent version is `Resources/AppIconTransparent.png`, with the exterior white background removed and about 9% padding on each side. Regenerate it and all icon sizes with `python3 scripts/generate_app_icon.py` (requires Pillow). The macOS icon sizes live in `Resources/Assets.xcassets/AppIcon.appiconset`; the Xcode target compiles them as `AppIcon` for the application bundle. At launch, the app also explicitly sets its running application icon from the compiled `AppIcon.icns` so the Dock does not rely on an older development build's cached icon. The standalone SwiftPM executable does not have a macOS app-bundle icon.
+
 ## Architecture and tests
 
 SwiftUI with MVVM, a shared `Scanner` protocol and incremental `AsyncStream` events. Scanner workers cancel when their consuming streams terminate, and recursive sizing checks cancellation. Scan generations prevent a stopped scan from overwriting a newer scan's state.
 
 Tests cover scanner results, permissions, cache grouping, unused-date filtering, background cancellation, selection, partial cleanup failure and duplicate cleanup requests. Cleanup tests use fake Trash services and do not trash personal files.
 
-The current verification includes 16 passing unit tests, a successful Xcode Debug build, and manual checks of scanning, search, selection, and confirmation. Real Trash operations and privileged removal have not been validated end to end.
+The current verification includes 20 passing unit tests, a successful Xcode Debug build, a 100,000-item table virtualization check, and manual checks of scanning, scrolling, search, selection, and confirmation. Real Trash operations and privileged removal have not been validated end to end.
 
 ## Remaining limitations
 

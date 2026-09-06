@@ -43,7 +43,7 @@ Use the Xcode bundle for manual app checks. A SwiftPM test build and a native Xc
 | Filesystem sizing | `DirectorySizer` | Nested contents, errors, cooperative cancellation |
 | Access checks | `PermissionCoordinator` and relevant view model | Denied access and accurate user explanation |
 | Cleanup | `TrashService` and category view models | Fake services, partial success, repeated requests |
-| Search, selection, confirmation | Category views and view models | Visible selection, totals, disabled states, full paths |
+| Search, selection, confirmation | Category views and view models; `JunkFilesTable` for the native junk list | Visible selection, totals, disabled states, full paths, row reuse with large result sets |
 | Category navigation | `AppView` | Correct scanner configuration and cancellation on leaving |
 
 `LargeAppsScanner`, `LargeAppsViewModel`, and `LargeAppsView` are also used for Unused Apps and Large Caches. Audit all three modes before changing shared behavior or app-specific wording. A cache folder should not be described as an application bundle.

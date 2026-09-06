@@ -53,9 +53,10 @@ There are no third-party package dependencies currently. Do not introduce a depe
 - `Services/DirectorySizer.swift`: synchronous recursive sizing with cooperative cancellation.
 - `Services/PermissionCoordinator.swift`: injectable best-effort read-access checks.
 - `Services/TrashService.swift`: injectable asynchronous wrapper around `FileManager.trashItem`.
-- `ViewModels/JunkFilesViewModel.swift`: junk scan batching, sorting, selection, and cleanup state.
+- `ViewModels/JunkFilesViewModel.swift`: junk scan batching, merging sorted results, selection, and cleanup state.
 - `ViewModels/LargeAppsViewModel.swift`: shared view model used by all three other categories.
 - `Views/JunkFiles/` and `Views/LargeApps/`: category presentation, selection controls, and confirmation sheets. `LargeAppsView` accepts category-specific title and detail text.
+- `Views/JunkFiles/JunkFilesTable.swift`: native reusable AppKit rows with fixed heights; filters only on result or query changes and refreshes selection only for visible rows.
 - `Tests/MacCleanerTests/`: XCTest suites with temporary filesystem fixtures and fake cleanup services.
 
 Placeholder view and view-model files remain in the repository but are not used for the four routed categories. Do not assume their existence means a feature is unimplemented.
@@ -83,7 +84,7 @@ During development, do not trash the user's real applications, caches, logs, or 
 - Retain worker cancellation wiring through `AsyncStream.Continuation.onTermination`.
 - Check cancellation inside long enumeration/sizing loops, not only between roots.
 - Preserve scan-generation guards so cancelled or replaced scans cannot overwrite a newer scan's state.
-- Keep results ordered by descending size. Junk scanning batches events to reduce repeated UI updates.
+- Keep results ordered by descending size. Junk scanning throttles result publication and merges sorted batches to reduce repeated UI updates. Preserve table virtualization and avoid full-list reloads for selection/progress changes.
 - Snapshot the selected items before awaiting cleanup; selection changes must not change the in-flight operation.
 - Use injected scanners, permission coordinators, directory sizers, last-used providers, and Trash services for deterministic tests.
 - Avoid adding `@unchecked Sendable` to production code to silence concurrency errors; establish actual safe ownership or synchronization instead.

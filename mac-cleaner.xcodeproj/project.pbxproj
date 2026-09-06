@@ -28,6 +28,8 @@
 		A10000130000000000000001 /* LargeAppsScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000140000000000000001 /* LargeAppsScanner.swift */; };
 		A10000140000000000000001 /* LargeAppsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000150000000000000001 /* LargeAppsViewModel.swift */; };
 		A10000150000000000000001 /* LargeAppsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000160000000000000001 /* LargeAppsView.swift */; };
+		B10000010000000000000001 /* JunkFilesTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000010000000000000001 /* JunkFilesTable.swift */; };
+		C10000010000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C20000010000000000000001 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -53,6 +55,8 @@
 		A20000140000000000000001 /* LargeAppsScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LargeAppsScanner.swift; sourceTree = "<group>"; };
 		A20000150000000000000001 /* LargeAppsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LargeAppsViewModel.swift; sourceTree = "<group>"; };
 		A20000160000000000000001 /* LargeAppsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LargeAppsView.swift; sourceTree = "<group>"; };
+		B20000010000000000000001 /* JunkFilesTable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JunkFilesTable.swift; sourceTree = "<group>"; };
+		C20000010000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Resources/Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				A40000020000000000000001 /* Sources */,
+				C20000010000000000000001 /* Assets.xcassets */,
 				A40000090000000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -169,6 +174,7 @@
 			isa = PBXGroup;
 			children = (
 				A200000F0000000000000001 /* JunkFilesView.swift */,
+                B20000010000000000000001 /* JunkFilesTable.swift */,
 			);
 			path = JunkFiles;
 			sourceTree = "<group>";
@@ -256,6 +262,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C10000010000000000000001 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -281,6 +288,7 @@
 				A100000D0000000000000001 /* JunkFilesViewModel.swift in Sources */,
 				A100000E0000000000000001 /* PlaceholderCategoryViewModel.swift in Sources */,
 				A100000F0000000000000001 /* JunkFilesView.swift in Sources */,
+                B10000010000000000000001 /* JunkFilesTable.swift in Sources */,
 				A10000100000000000000001 /* PlaceholderCategoryView.swift in Sources */,
 				A10000110000000000000001 /* SizeFormatter.swift in Sources */,
 				A10000120000000000000001 /* SidebarView.swift in Sources */,
