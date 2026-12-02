@@ -44,7 +44,7 @@ For interactive use, open `mac-cleaner.xcodeproj`, choose the shared `MacCleaner
 
 SwiftPM and Xcode may need compiler-cache access outside the workspace in restricted environments. Follow the tool's permission mechanism when blocked; do not change repository settings merely to conceal an environment failure.
 
-There are no third-party package dependencies currently. Do not introduce a dependency for functionality already reasonably covered by Foundation or SwiftUI.
+The project is MIT licensed (`LICENSE`). There are no third-party package dependencies currently. Do not introduce a dependency for functionality already reasonably covered by Foundation or SwiftUI.
 
 ## Architecture and file map
 
@@ -111,7 +111,6 @@ For UI changes, verify the affected flow in the running app when tools are avail
 - Sizes represent logical bytes, not guaranteed reclaimable disk allocation.
 - The unused-app cutoff is initialized with the scanner, rather than recomputed for every scan.
 - Cleanup locks are per category, not a global cross-category transaction.
-- No license has been selected; do not choose one on the user's behalf.
 
 Do not describe these as implemented without changing and verifying the relevant behavior.
 
