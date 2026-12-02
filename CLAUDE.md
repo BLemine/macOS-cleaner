@@ -56,7 +56,7 @@ When manually checking the app, scanning is read-only. It is appropriate to insp
 
 Keep the distinction between read access, filesystem deletability, and elevated privileges clear. A preflight permission check is not a guarantee that the eventual move succeeds. Preserve runtime error handling even if the preflight passes.
 
-Do not introduce shell-based deletion, privilege escalation workarounds, automatic app-support cleanup, or assumptions that all cache contents are disposable. A privileged helper is a separate architectural feature and is absent today.
+Do not introduce shell-based deletion, privilege escalation workarounds, automatic app-support cleanup, or assumptions that all cache contents are disposable. The approved route for items needing administrator access is `FinderTrashService`, where Finder performs its own authorization; tests must inject a fake for it. A privileged helper is a separate architectural feature and is absent today.
 
 ## Async regression checklist
 
