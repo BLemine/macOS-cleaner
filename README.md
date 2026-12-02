@@ -2,6 +2,20 @@
 
 A macOS 14+ SwiftUI cleaner with asynchronous scanning and confirmed, Trash-only cleanup.
 
+## Install
+
+Download `MacCleaner-<version>.zip` from the [Releases](https://github.com/BLemine/macOS-cleaner/releases) page, unzip it, and move `MacCleaner.app` to `/Applications`. Requires macOS 14 or later on Apple silicon or Intel.
+
+MacCleaner is free and is not signed with an Apple Developer ID or notarized, so macOS blocks it the first time:
+
+1. Open MacCleaner and dismiss the warning that Apple cannot verify it.
+2. Open System Settings → Privacy & Security, scroll to Security, and click **Open Anyway** next to the MacCleaner message.
+3. Confirm with your password. Later launches open normally.
+
+Alternatively, remove the download quarantine in Terminal: `xattr -dr com.apple.quarantine /Applications/MacCleaner.app`.
+
+To check the download, compare `shasum -a 256 MacCleaner-<version>.zip` with the `.sha256` file published with the release. Because the app is signed ad hoc, macOS may ask again for permission to control Finder after you install a new version.
+
 ## Categories
 
 - **Junk Files:** individual files in common cache, log, and crash-report locations.
@@ -27,6 +41,14 @@ Use macOS 14 or later. SwiftPM builds and tests require a Swift 6.2 or later too
 swift test
 ```
 
+## Releasing
+
+```sh
+scripts/release.sh
+```
+
+The script runs the tests, builds a universal (Apple silicon and Intel) Release with Xcode, signs it ad hoc, and writes `dist/MacCleaner-<version>.zip` with a SHA-256 checksum file. Set `MARKETING_VERSION` (and `CURRENT_PROJECT_VERSION`) in the Xcode target before building a new version. Upload both files to a GitHub Release with the install steps above. `dist/` and `.derived-release/` are ignored by Git.
+
 ## App icon
 
 The supplied logo is preserved in `Resources/AppIconSource.png`. The transparent version is `Resources/AppIconTransparent.png`, with the exterior white background removed and about 9% padding on each side. Regenerate it and all icon sizes with `python3 scripts/generate_app_icon.py` (requires Pillow). The macOS icon sizes live in `Resources/Assets.xcassets/AppIcon.appiconset`; the Xcode target compiles them as `AppIcon` for the application bundle. At launch, the app also explicitly sets its running application icon from the compiled `AppIcon.icns` so the Dock does not rely on an older development build's cached icon. The standalone SwiftPM executable does not have a macOS app-bundle icon.
@@ -41,7 +63,7 @@ The current verification includes 30 passing unit tests, a successful Xcode Debu
 
 ## Remaining limitations
 
-- No privileged helper, release signing/notarization, or automatic updates. When Hardened Runtime is enabled for release, the `com.apple.security.automation.apple-events` entitlement is required, or Finder-mediated removal will fail.
+- No privileged helper, Developer ID signing/notarization, or automatic updates. Releases are signed ad hoc, so Gatekeeper requires approval on first launch. If Developer ID signing and Hardened Runtime are enabled later, the `com.apple.security.automation.apple-events` entitlement is required, or Finder-mediated removal will fail.
 - Finder asks for a password separately for each item that needs administrator access.
 - The Finder path is covered by unit tests with fake services and was checked manually once, by moving a root-owned app to Trash after Finder's password prompt. The Automation-denied and cancelled-prompt paths have not been checked manually.
 - Cache grouping uses folder names, with no ownership database.
