@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct LargeAppsView: View {
@@ -126,13 +127,15 @@ struct LargeAppsView: View {
                                 Text(item.name)
                                     .font(.headline)
 
-                                if !viewModel.canTrashApp(item) {
-                                    Text("Access Required")
-                                        .font(.caption.weight(.semibold))
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Color.orange.opacity(0.18), in: Capsule())
-                                        .foregroundStyle(.orange)
+                                switch viewModel.trashAccess(for: item) {
+                                case .requiresAdministrator:
+                                    accessBadge("Admin Password Required")
+                                        .help("Not writable by your account. Finder will ask for an administrator password when moving it to Trash.")
+                                case .unavailable:
+                                    accessBadge("Missing")
+                                        .help("Nothing exists at this path any more. Scan again.")
+                                case .direct:
+                                    EmptyView()
                                 }
                             }
                             Text(item.path)
@@ -152,6 +155,15 @@ struct LargeAppsView: View {
                 .listStyle(.inset(alternatesRowBackgrounds: true))
             }
         }
+    }
+
+    private func accessBadge(_ text: String) -> some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(Color.orange.opacity(0.18), in: Capsule())
+            .foregroundStyle(.orange)
     }
 
     private func summaryChip(title: String, value: String) -> some View {
@@ -190,6 +202,27 @@ struct LargeAppsView: View {
                 Text(error)
                     .font(.caption)
                     .foregroundStyle(.red)
+                    .textSelection(.enabled)
+            }
+
+            if !viewModel.failedItemPaths.isEmpty {
+                HStack {
+                    Text("You can also move failed items to Trash yourself in Finder.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting(
+                            viewModel.failedItemPaths.map { URL(fileURLWithPath: $0) }
+                        )
+                    }
+                    .controlSize(.small)
+                }
+            }
+
+            if let administratorExplanation = viewModel.administratorExplanation {
+                Text(administratorExplanation)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
             }
 
             if let permissionExplanation = viewModel.permissionExplanation {

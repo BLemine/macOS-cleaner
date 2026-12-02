@@ -15,7 +15,9 @@ All categories support name/path search, Select Visible, Deselect All, progress,
 
 Scanning never modifies files. Cleanup requires confirmation showing paths and sizes, and uses `FileManager.trashItem`, never permanent deletion. Cleaning disables repeat submissions and rescanning in that category. Successfully moved items disappear immediately; failed items stay selected with per-path errors for retry. The completion message reports how many items moved. Moving items to Trash does not immediately reclaim their disk space.
 
-Reported read-denied locations include guidance for System Settings → Privacy & Security → Full Disk Access. Restart the app after changing access. Full Disk Access does not grant administrator privileges. App and grouped-cache selections that fail the deletability check are blocked; other permission failures can surface when attempting cleanup. This version does not contain a privileged helper.
+Reported read-denied locations include guidance for System Settings → Privacy & Security → Full Disk Access. Restart the app after changing access. Full Disk Access does not grant administrator privileges.
+
+In Large Apps, Unused Apps, and Large Caches, items your account cannot move (for example root-owned apps installed by a `.pkg`) are marked **Admin Password Required**. For those, MacCleaner asks Finder to move the item to Trash with an Apple Event; Finder shows its own administrator password prompt, and MacCleaner never sees the password. A direct move that fails for permission reasons is retried once the same way. The first time, macOS asks whether MacCleaner may control Finder (System Settings → Privacy & Security → Automation). If that is denied or the password prompt is cancelled, the item stays selected with the error, and **Show in Finder** reveals the failed items so you can move them manually. Junk Files does not use Finder and never asks for a password. This version does not contain a privileged helper.
 
 ## Running
 
@@ -35,11 +37,13 @@ SwiftUI with MVVM, a shared `Scanner` protocol and incremental `AsyncStream` eve
 
 Tests cover scanner results, permissions, cache grouping, unused-date filtering, background cancellation, selection, partial cleanup failure and duplicate cleanup requests. Cleanup tests use fake Trash services and do not trash personal files.
 
-The current verification includes 20 passing unit tests, a successful Xcode Debug build, a 100,000-item table virtualization check, and manual checks of scanning, scrolling, search, selection, and confirmation. Real Trash operations and privileged removal have not been validated end to end.
+The current verification includes 30 passing unit tests, a successful Xcode Debug build, a 100,000-item table virtualization check, and manual checks of scanning, scrolling, search, selection, and confirmation. Real Trash operations and privileged removal have not been validated end to end.
 
 ## Remaining limitations
 
-- No privileged helper, release signing/notarization, or automatic updates.
+- No privileged helper, release signing/notarization, or automatic updates. When Hardened Runtime is enabled for release, the `com.apple.security.automation.apple-events` entitlement is required, or Finder-mediated removal will fail.
+- Finder asks for a password separately for each item that needs administrator access.
+- The Finder path is covered by unit tests with fake services and was checked manually once, by moving a root-owned app to Trash after Finder's password prompt. The Automation-denied and cancelled-prompt paths have not been checked manually.
 - Cache grouping uses folder names, with no ownership database.
 - No persisted cleanup history, in-app restore, or configurable age/size filters.
 - Sizes are logical file sizes, not guaranteed reclaimable physical disk space.

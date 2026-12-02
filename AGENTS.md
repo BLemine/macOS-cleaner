@@ -52,7 +52,7 @@ There are no third-party package dependencies currently. Do not introduce a depe
 - `Scanners/LargeAppsScanner.swift`: shared scanner implementation for large apps, unused apps, and grouped caches, configured by category and scan roots.
 - `Services/DirectorySizer.swift`: synchronous recursive sizing with cooperative cancellation.
 - `Services/PermissionCoordinator.swift`: injectable best-effort read-access checks.
-- `Services/TrashService.swift`: injectable asynchronous wrapper around `FileManager.trashItem`.
+- `Services/TrashService.swift`: injectable asynchronous wrapper around `FileManager.trashItem`, `FinderTrashService` (Finder Apple Event for items needing administrator authorization), and the `TrashAccessChecking` preflight.
 - `ViewModels/JunkFilesViewModel.swift`: junk scan batching, merging sorted results, selection, and cleanup state.
 - `ViewModels/LargeAppsViewModel.swift`: shared view model used by all three other categories.
 - `Views/JunkFiles/` and `Views/LargeApps/`: category presentation, selection controls, and confirmation sheets. `LargeAppsView` accepts category-specific title and detail text.
@@ -70,7 +70,7 @@ The Xcode project uses explicit file references and source build entries. When a
 3. Production cleanup must use Trash through `TrashServicing`. Never substitute `removeItem`, `rm`, or a permanent-deletion fallback.
 4. Do not silently broaden scan roots or cleanup scope. App removal currently moves the bundle only; it is not an app-support-file uninstaller.
 5. Do not classify missing Spotlight metadata as evidence that an app is unused.
-6. Keep permission failures visible. Full Disk Access and administrator access are distinct, and the app currently has no privileged helper.
+6. Keep permission failures visible. Full Disk Access and administrator access are distinct, and the app currently has no privileged helper. For app and cache items that need administrator access, `LargeAppsViewModel` routes cleanup through `FinderTrashService`, which asks Finder to move the item to Trash so Finder handles authorization. Never collect passwords in the app or substitute `rm`/`sudo`.
 7. Never promise physical disk space reclaimed from logical byte totals or from merely moving items to Trash.
 8. Preserve partial-success handling: remove successful rows, keep failures selected, and show per-path errors. Do not restore already-trashed rows after a later item fails.
 9. Keep cleanup non-reentrant and prevent rescanning in that category while its cleanup is running.
