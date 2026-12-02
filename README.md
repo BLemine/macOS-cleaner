@@ -71,4 +71,7 @@ The current verification includes 30 passing unit tests, a successful Xcode Debu
 - Sizes are logical file sizes, not guaranteed reclaimable physical disk space.
 - Scans are best-effort: some nested enumeration errors are not reported, and directory sizes can be incomplete when contents are inaccessible.
 - The unused-app cutoff is calculated when its scanner is created. Restart the app to refresh it after leaving the app open for an extended period.
-- No license has been selected.
+
+## License
+
+MacCleaner is released under the [MIT License](LICENSE).
