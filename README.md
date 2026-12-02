@@ -8,9 +8,9 @@ Download `MacCleaner-<version>.zip` from the [Releases](https://github.com/BLemi
 
 MacCleaner is free and is not signed with an Apple Developer ID or notarized, so macOS blocks it the first time:
 
-1. Open MacCleaner and dismiss the warning that Apple cannot verify it.
-2. Open System Settings → Privacy & Security, scroll to Security, and click **Open Anyway** next to the MacCleaner message.
-3. Confirm with your password. Later launches open normally.
+1. Open MacCleaner. When macOS says it "could not verify" MacCleaner, click **Done**, not Move to Trash.
+2. Open System Settings → Privacy & Security and scroll all the way down to the **Security** section. Next to *"MacCleaner" was blocked to protect your Mac*, click **Open Anyway**. This button appears for about an hour after the blocked launch; if it is missing, open MacCleaner again first.
+3. Enter your password or use Touch ID, then click **Open Anyway** in the final dialog. MacCleaner launches, and later launches open normally. You do not need to return to System Settings.
 
 Alternatively, remove the download quarantine in Terminal: `xattr -dr com.apple.quarantine /Applications/MacCleaner.app`.
 
