@@ -8,7 +8,7 @@ The source code defines current behavior. The files under `docs/superpowers/` de
 
 ## Product and current scope
 
-MacCleaner is a native macOS 14+ SwiftUI application for reviewing cleanup candidates and explicitly moving selected items to Trash. It is a local v1, not a signed or notarized public release.
+MacCleaner is a native macOS 14+ SwiftUI application for reviewing cleanup candidates and explicitly moving selected items to Trash. Releases are ad hoc signed downloads built by `scripts/release.sh`; they are not Developer ID signed or notarized.
 
 Four categories are connected in `AppView`:
 
@@ -35,6 +35,9 @@ xcodebuild -project mac-cleaner.xcodeproj -scheme MacCleaner \
 
 # Whitespace and patch checks
 git diff --check
+
+# Ad hoc signed, universal release zip and checksum in dist/
+scripts/release.sh
 ```
 
 For interactive use, open `mac-cleaner.xcodeproj`, choose the shared `MacCleaner` scheme and My Mac, then Run. The build command above creates `.derived/Build/Products/Debug/MacCleaner.app`.
@@ -116,6 +119,6 @@ Do not describe these as implemented without changing and verifying the relevant
 
 Keep changes focused and use existing Swift naming and formatting. Prefer small, testable services over filesystem logic in views. Preserve native semantic colors, text selection for paths, and accessible control labels.
 
-Keep `README.md` synchronized with user-visible behavior and verified limitations. Keep this file and `CLAUDE.md` aligned when architecture or commands change. Do not commit `.build`, `.derived`, personal filesystem reports, credentials, or editor state.
+Keep `README.md` synchronized with user-visible behavior and verified limitations. Keep this file and `CLAUDE.md` aligned when architecture or commands change. Do not commit `.build`, `.derived`, `.derived-release`, `dist`, personal filesystem reports, credentials, or editor state.
 
 Before handing off, review `git diff`, run the appropriate checks, and report changes, verification, and remaining limitations. Commit or push only when requested. Do not claim an app is ready for public distribution based solely on a Debug build.

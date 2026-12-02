@@ -28,6 +28,7 @@ xcodebuild -project mac-cleaner.xcodeproj -scheme MacCleaner \
   -configuration Debug -derivedDataPath .derived build CODE_SIGNING_ALLOWED=NO
 git diff --check
 git status --short
+scripts/release.sh   # ad hoc signed release zip in dist/
 ```
 
 SwiftPM needs Swift 6.2 or later. The deployment target is macOS 14+. The shared native scheme is `MacCleaner`; the Debug bundle is `.derived/Build/Products/Debug/MacCleaner.app`.
